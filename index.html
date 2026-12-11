@@ -31,6 +31,7 @@ h1{font-size:clamp(40px,6vw,52px);line-height:1.05;margin:.1em 0 .1em;font-weigh
 .memo .start{font-size:18px;padding:12px 30px;margin-top:.4em}
 .memo .small{font-size:14px;color:var(--soft);margin-top:1em}
 .count{margin:14px 0 0;color:var(--soft);font-weight:500}
+#flowerLine{margin-top:4px}
 .count b{color:var(--acc);font-size:21px;font-variant-numeric:tabular-nums}
 #end .count{margin-bottom:1em}
 @media(max-width:760px){#title{grid-template-columns:minmax(0,1fr);text-align:center;padding-top:40px}.portrait{width:min(74vw,340px)}.memo{margin:auto}}
@@ -114,6 +115,7 @@ h1{font-size:clamp(40px,6vw,52px);line-height:1.05;margin:.1em 0 .1em;font-weigh
     <p><b>Walk with him once more, and gather ten memories.</b></p>
     <button class="main start" id="startBtn">Walk with Panchi</button>
     <p class="count" id="countLine" hidden></p>
+    <p class="count" id="flowerLine" hidden></p>
     <p class="small">Sound plays softly once you start. You can turn it off at any time.</p>
   </div>
 </section>
@@ -234,13 +236,17 @@ const CNT='https://abacus.jasoncameron.dev',CNS='panchi-monkey-mountain-memorial
 const tally={remembered:null,flowers:null};let counted=false;try{counted=localStorage.getItem('panchi-counted')==='1'}catch(e){}
 function bold(t){const b=document.createElement('b');b.textContent=t;return b}
 const ok=n=>Number.isFinite(n)&&n>0,fmt=n=>n.toLocaleString('en');
+const known=n=>Number.isFinite(n)&&n>=0;
 function showCount(){const p=tally.remembered,f=tally.flowers;
- if(ok(p)){const parts=[bold(fmt(p)),p===1?' person has come to remember Panchi':' people have come to remember Panchi'];
-  if(ok(f))parts.push(', and left ',bold(fmt(f)),f===1?' flower':' flowers');parts.push('.');
-  $('#countLine').replaceChildren(...parts);$('#countLine').hidden=false;
+ if(ok(p)){$('#countLine').replaceChildren(bold(fmt(p)),p===1?' person has come to remember Panchi.':' people have come to remember Panchi.');$('#countLine').hidden=false;
   $('#endCount').replaceChildren('You are one of ',bold(fmt(p)),' people who came to remember Panchi.');$('#endCount').hidden=false}
- if(ok(f)){$('#flowerTotal').replaceChildren('Everyone together has left ',bold(fmt(f)),f===1?' flower for Panchi.':' flowers for Panchi.');$('#flowerTotal').hidden=false}}
-async function count(key,hit){try{const r=await fetch(`${CNT}/${hit?'hit':'get'}/${CNS}/${key}`,{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(Number.isFinite(j.value)){tally[key]=j.value;showCount()}}catch(e){}}
+ if(known(f)){
+  $('#flowerLine').replaceChildren(bold(fmt(f)),f===1?' flower has been left for him.':' flowers have been left for him.',f?'':' Find all ten memories to leave the first one.');$('#flowerLine').hidden=false;
+  if(f)$('#flowerTotal').replaceChildren('Everyone together has left ',bold(fmt(f)),f===1?' flower for Panchi.':' flowers for Panchi.');
+  else $('#flowerTotal').replaceChildren(bold('0'),' flowers so far. Yours will be the first.');
+  $('#flowerTotal').hidden=false}}
+/* a counter that does not exist yet answers 404: that means nobody has counted anything, so it is 0 */
+async function count(key,hit){try{const r=await fetch(`${CNT}/${hit?'hit':'get'}/${CNS}/${key}`,{cache:'no-store'});if(r.status===404&&!hit){tally[key]=0;showCount();return}if(!r.ok)return;const j=await r.json();if(Number.isFinite(j.value)){tally[key]=j.value;showCount()}}catch(e){}}
 count('remembered',false);count('flowers',false);
 let got={},flowers=0;
 try{got=JSON.parse(localStorage.getItem('panchi-mem')||'{}')||{};flowers=+localStorage.getItem('panchi-fl')||0}catch(e){}
