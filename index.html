@@ -92,6 +92,8 @@ h1{font-size:clamp(40px,6vw,52px);line-height:1.05;margin:.1em 0 .1em;font-weigh
 .codes figure{margin:0}
 .codes img{display:block;width:170px;height:auto;aspect-ratio:1;object-fit:contain;border-radius:10px;background:#fff;padding:6px}
 .codes figcaption{margin-top:6px;font-weight:700}
+#donateBtn{margin-top:12px;padding-inline:28px}
+#end .codes .scan{flex-basis:100%;margin:0}
 @media (prefers-reduced-motion:reduce){.polaroid,#hint.flash{animation:none}}
 </style>
 </head>
@@ -161,11 +163,13 @@ h1{font-size:clamp(40px,6vw,52px);line-height:1.05;margin:.1em 0 .1em;font-weigh
     <div class="row" style="justify-content:center"><button class="main" id="flowerBtn">Leave a flower</button><button id="endClose">Keep playing</button></div>
     <div class="donate">
       <h3>Support the developer</h3>
-      <p>This little game was made by a fan, in memory of Panchi. If it made you smile, scan either code with your phone to send the developer a small donation.</p>
+      <p>This little game was made by a fan, in memory of Panchi. If it made you smile, you can send the developer a small donation.</p>
       <p class="note">Donations go to the person who made this game, not to Ichikawa City Zoo.</p>
-      <div class="codes">
-        <figure><img src="img/paycode.jpg" alt="PayMe QR code for donating to the developer of this game" width="170" height="183" loading="lazy"><figcaption>PayMe</figcaption></figure>
-        <figure><img src="img/paycode2.jpg" alt="AlipayHK QR code for donating to the developer of this game" width="170" height="173" loading="lazy"><figcaption>AlipayHK</figcaption></figure>
+      <button class="main" id="donateBtn" aria-expanded="false" aria-controls="codes">Donate</button>
+      <div class="codes" id="codes" hidden>
+        <p class="note scan">Scan either code with your phone.</p>
+        <figure><img src="img/paycode.jpg" alt="PayMe QR code for donating to the developer of this game" width="170" height="183"><figcaption>PayMe</figcaption></figure>
+        <figure><img src="img/paycode2.jpg" alt="AlipayHK QR code for donating to the developer of this game" width="170" height="173"><figcaption>AlipayHK</figcaption></figure>
       </div>
     </div>
   </div>
@@ -682,7 +686,8 @@ $('#resetBtn').onclick=()=>{if($('#resetBtn').dataset.sure){got={};endShown=fals
 $('#storyBtn').onclick=()=>{$('#albOv').hidden=true;gameOn=false;paused=true;$('#game').hidden=true;$('#title').hidden=false;$('#startBtn').textContent='Back to Monkey Mountain';scrollTo(0,0)};
 function flowerSvg(i){const c=['#f2a7b8','#f6d26b','#ffffff','#c9a4e8','#f4a46b'][i%5];return`<svg viewBox="0 0 30 30" aria-hidden="true">${[0,72,144,216,288].map(a=>`<ellipse cx="15" cy="8" rx="5" ry="7" fill="${c}" stroke="#d8c3b0" stroke-width=".6" transform="rotate(${a} 15 15)"/>`).join('')}<circle cx="15" cy="15" r="4" fill="#e6a23c"/></svg>`}
 function renderFl(){$('#flowers').innerHTML=Array.from({length:Math.min(flowers,60)},(_,i)=>flowerSvg(i)).join('')+(flowers?`<p style="width:100%;margin:4px 0 0;color:var(--soft);font-size:14px">${flowers} flower${flowers>1?'s':''} left for Panchi</p>`:'')}
-function showEnd(){$('#gal').innerHTML=ALL.map(n=>`<img src="${PIC[n]}" alt="Panchi">`).join('');renderFl();open('#end','#flowerBtn')}
+function showEnd(){$('#codes').hidden=true;$('#donateBtn').setAttribute('aria-expanded','false');$('#donateBtn').textContent='Donate';$('#gal').innerHTML=ALL.map(n=>`<img src="${PIC[n]}" alt="Panchi">`).join('');renderFl();open('#end','#flowerBtn')}
+$('#donateBtn').onclick=()=>{const c=$('#codes'),show=c.hidden;c.hidden=!show;$('#donateBtn').setAttribute('aria-expanded',show?'true':'false');$('#donateBtn').textContent=show?'Hide pay codes':'Donate';if(show)c.scrollIntoView({block:'nearest'})};
 $('#flowerBtn').onclick=()=>{flowers++;save();renderFl();sfx.hug()};
 $('#endClose').onclick=()=>close('#end');
 const galGo=d=>{const g=$('#gal');g.scrollBy({left:d*(g.firstElementChild?.offsetWidth+12||260),behavior:'smooth'})};
