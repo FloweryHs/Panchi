@@ -30,6 +30,9 @@ h1{font-size:clamp(40px,6vw,52px);line-height:1.05;margin:.1em 0 .1em;font-weigh
 .memo p{margin:0 0 1em}
 .memo .start{font-size:18px;padding:12px 30px;margin-top:.4em}
 .memo .small{font-size:14px;color:var(--soft);margin-top:1em}
+.count{margin:14px 0 0;color:var(--soft);font-weight:500}
+.count b{color:var(--acc);font-size:21px;font-variant-numeric:tabular-nums}
+#end .count{margin-bottom:1em}
 @media(max-width:760px){#title{grid-template-columns:minmax(0,1fr);text-align:center;padding-top:40px}.portrait{width:min(74vw,340px)}.memo{margin:auto}}
 
 #game{max-width:1180px;margin:auto;padding:12px 16px 24px}
@@ -110,6 +113,7 @@ h1{font-size:clamp(40px,6vw,52px);line-height:1.05;margin:.1em 0 .1em;font-weigh
     <p>Slowly he found his place among the monkeys of Monkey Mountain, and the whole world cheered him on.</p>
     <p><b>Walk with him once more, and gather ten memories.</b></p>
     <button class="main start" id="startBtn">Walk with Panchi</button>
+    <p class="count" id="countLine" hidden></p>
     <p class="small">Sound plays softly once you start. You can turn it off at any time.</p>
   </div>
 </section>
@@ -157,6 +161,7 @@ h1{font-size:clamp(40px,6vw,52px);line-height:1.05;margin:.1em 0 .1em;font-weigh
     <p>Panchi was born on 26 July 2025 at Ichikawa City Zoo in Chiba, Japan. His keepers raised him by hand and gave him an orange doll to hold. He clung to her, dragged her everywhere and slept on her, and people all over the world cheered as he found friends among the monkeys of Monkey Mountain.</p>
     <p>He passed away on 11 December 2026, at sixteen months old.</p>
     <p><b>Rest well, little one. Mama is right beside you.</b></p>
+    <p class="count" id="endCount" hidden></p>
     <div class="gal" id="gal" tabindex="0" aria-label="Photos of Panchi"></div>
     <div class="row" style="justify-content:center;margin-top:4px"><button id="galP" aria-label="Previous photo">◀</button><button id="galN" aria-label="Next photo">▶</button></div>
     <div id="flowers" aria-live="polite"></div>
@@ -223,6 +228,15 @@ const MEM=[
 ];
 const PIC={};for(const i of document.querySelectorAll('#pics img'))PIC[i.dataset.k]=i.src;
 const ALL=['face','mother2','walk2','walk','walk3','mother','play','eat','friends','friends2','jump','grandpa','sleep','sleep2','sleep3'];
+/* shared counter of people who came to remember Panchi (works where the page may reach the counting service, e.g. GitHub Pages) */
+const CNT='https://abacus.jasoncameron.dev',CNS='panchi-monkey-mountain-memorial',CKEY='remembered';
+let people=null,counted=false;try{counted=localStorage.getItem('panchi-counted')==='1'}catch(e){}
+function bold(t){const b=document.createElement('b');b.textContent=t;return b}
+function showCount(){if(!Number.isFinite(people)||people<1)return;const n=people.toLocaleString('en');
+ $('#countLine').replaceChildren(bold(n),people===1?' person has come to remember Panchi':' people have come to remember Panchi');$('#countLine').hidden=false;
+ $('#endCount').replaceChildren('You are one of ',bold(n),' people who came to remember Panchi.');$('#endCount').hidden=false}
+async function count(hit){try{const r=await fetch(`${CNT}/${hit?'hit':'get'}/${CNS}/${CKEY}`,{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(Number.isFinite(j.value)){people=j.value;showCount()}}catch(e){}}
+count(false);
 let got={},flowers=0;
 try{got=JSON.parse(localStorage.getItem('panchi-mem')||'{}')||{};flowers=+localStorage.getItem('panchi-fl')||0}catch(e){}
 const save=()=>{try{localStorage.setItem('panchi-mem',JSON.stringify(got));localStorage.setItem('panchi-fl',flowers)}catch(e){}};
@@ -696,7 +710,7 @@ $('#gal').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')galGo(-1);if(e.k
 $('#sndBtn').onclick=()=>{audio();muted=!muted;$('#sndBtn').textContent=muted?'Sound off':'Sound on'};
 addEventListener('keydown',e=>{if(e.key==='Escape'){for(const o of document.querySelectorAll('.ov'))if(!o.hidden){if(o.id==='memOv')$('#memClose').click();else close('#'+o.id)}}});
 
-$('#startBtn').onclick=()=>{audio();$('#title').hidden=true;$('#game').hidden=false;gameOn=true;resize();paused=false;hud();hint(idleHint());scrollTo(0,0)};
+$('#startBtn').onclick=()=>{audio();if(!counted){counted=true;try{localStorage.setItem('panchi-counted','1')}catch(e){}count(true)}$('#title').hidden=true;$('#game').hidden=false;gameOn=true;resize();paused=false;hud();hint(idleHint());scrollTo(0,0)};
 hud();requestAnimationFrame(loop);
 }
 </script>
