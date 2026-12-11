@@ -165,6 +165,7 @@ h1{font-size:clamp(40px,6vw,52px);line-height:1.05;margin:.1em 0 .1em;font-weigh
     <div class="gal" id="gal" tabindex="0" aria-label="Photos of Panchi"></div>
     <div class="row" style="justify-content:center;margin-top:4px"><button id="galP" aria-label="Previous photo">◀</button><button id="galN" aria-label="Next photo">▶</button></div>
     <div id="flowers" aria-live="polite"></div>
+    <p class="count" id="flowerTotal" aria-live="polite" hidden></p>
     <div class="row" style="justify-content:center"><button class="main" id="flowerBtn">Leave a flower</button><button id="endClose">Keep playing</button></div>
     <div class="donate">
       <h3>Support the developer</h3>
@@ -228,15 +229,19 @@ const MEM=[
 ];
 const PIC={};for(const i of document.querySelectorAll('#pics img'))PIC[i.dataset.k]=i.src;
 const ALL=['face','mother2','walk2','walk','walk3','mother','play','eat','friends','friends2','jump','grandpa','sleep','sleep2','sleep3'];
-/* shared counter of people who came to remember Panchi (works where the page may reach the counting service, e.g. GitHub Pages) */
-const CNT='https://abacus.jasoncameron.dev',CNS='panchi-monkey-mountain-memorial',CKEY='remembered';
-let people=null,counted=false;try{counted=localStorage.getItem('panchi-counted')==='1'}catch(e){}
+/* shared counters: people who came to remember Panchi, and flowers left for him (works where the page may reach the counting service, e.g. GitHub Pages) */
+const CNT='https://abacus.jasoncameron.dev',CNS='panchi-monkey-mountain-memorial';
+const tally={remembered:null,flowers:null};let counted=false;try{counted=localStorage.getItem('panchi-counted')==='1'}catch(e){}
 function bold(t){const b=document.createElement('b');b.textContent=t;return b}
-function showCount(){if(!Number.isFinite(people)||people<1)return;const n=people.toLocaleString('en');
- $('#countLine').replaceChildren(bold(n),people===1?' person has come to remember Panchi':' people have come to remember Panchi');$('#countLine').hidden=false;
- $('#endCount').replaceChildren('You are one of ',bold(n),' people who came to remember Panchi.');$('#endCount').hidden=false}
-async function count(hit){try{const r=await fetch(`${CNT}/${hit?'hit':'get'}/${CNS}/${CKEY}`,{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(Number.isFinite(j.value)){people=j.value;showCount()}}catch(e){}}
-count(false);
+const ok=n=>Number.isFinite(n)&&n>0,fmt=n=>n.toLocaleString('en');
+function showCount(){const p=tally.remembered,f=tally.flowers;
+ if(ok(p)){const parts=[bold(fmt(p)),p===1?' person has come to remember Panchi':' people have come to remember Panchi'];
+  if(ok(f))parts.push(', and left ',bold(fmt(f)),f===1?' flower':' flowers');parts.push('.');
+  $('#countLine').replaceChildren(...parts);$('#countLine').hidden=false;
+  $('#endCount').replaceChildren('You are one of ',bold(fmt(p)),' people who came to remember Panchi.');$('#endCount').hidden=false}
+ if(ok(f)){$('#flowerTotal').replaceChildren('Everyone together has left ',bold(fmt(f)),f===1?' flower for Panchi.':' flowers for Panchi.');$('#flowerTotal').hidden=false}}
+async function count(key,hit){try{const r=await fetch(`${CNT}/${hit?'hit':'get'}/${CNS}/${key}`,{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(Number.isFinite(j.value)){tally[key]=j.value;showCount()}}catch(e){}}
+count('remembered',false);count('flowers',false);
 let got={},flowers=0;
 try{got=JSON.parse(localStorage.getItem('panchi-mem')||'{}')||{};flowers=+localStorage.getItem('panchi-fl')||0}catch(e){}
 const save=()=>{try{localStorage.setItem('panchi-mem',JSON.stringify(got));localStorage.setItem('panchi-fl',flowers)}catch(e){}};
@@ -699,10 +704,10 @@ $('#albumBtn').onclick=album;$('#endBtn').onclick=()=>{$('#albOv').hidden=true;s
 $('#resetBtn').onclick=()=>{if($('#resetBtn').dataset.sure){got={};endShown=false;save();hud();$('#resetBtn').textContent='Start over';delete $('#resetBtn').dataset.sure;album();hint('A fresh day on Monkey Mountain.')}else{$('#resetBtn').dataset.sure=1;$('#resetBtn').textContent='Tap again to clear the album'}};
 $('#storyBtn').onclick=()=>{$('#albOv').hidden=true;gameOn=false;paused=true;$('#game').hidden=true;$('#title').hidden=false;$('#startBtn').textContent='Back to Monkey Mountain';scrollTo(0,0)};
 function flowerSvg(i){const c=['#f2a7b8','#f6d26b','#ffffff','#c9a4e8','#f4a46b'][i%5];return`<svg viewBox="0 0 30 30" aria-hidden="true">${[0,72,144,216,288].map(a=>`<ellipse cx="15" cy="8" rx="5" ry="7" fill="${c}" stroke="#d8c3b0" stroke-width=".6" transform="rotate(${a} 15 15)"/>`).join('')}<circle cx="15" cy="15" r="4" fill="#e6a23c"/></svg>`}
-function renderFl(){$('#flowers').innerHTML=Array.from({length:Math.min(flowers,60)},(_,i)=>flowerSvg(i)).join('')+(flowers?`<p style="width:100%;margin:4px 0 0;color:var(--soft);font-size:14px">${flowers} flower${flowers>1?'s':''} left for Panchi</p>`:'')}
+function renderFl(){$('#flowers').innerHTML=Array.from({length:Math.min(flowers,60)},(_,i)=>flowerSvg(i)).join('')+(flowers?`<p style="width:100%;margin:4px 0 0;color:var(--soft);font-size:14px">You left ${flowers} flower${flowers>1?'s':''} for Panchi</p>`:'')}
 function showEnd(){$('#codes').hidden=true;$('#donateBtn').setAttribute('aria-expanded','false');$('#donateBtn').textContent='Donate';$('#gal').innerHTML=ALL.map(n=>`<img src="${PIC[n]}" alt="Panchi">`).join('');renderFl();open('#end','#flowerBtn')}
 $('#donateBtn').onclick=()=>{const c=$('#codes'),show=c.hidden;c.hidden=!show;$('#donateBtn').setAttribute('aria-expanded',show?'true':'false');$('#donateBtn').textContent=show?'Hide pay codes':'Donate';if(show)c.scrollIntoView({block:'nearest'})};
-$('#flowerBtn').onclick=()=>{flowers++;save();renderFl();sfx.hug()};
+let flT=0;$('#flowerBtn').onclick=()=>{const now=performance.now();if(now-flT<700)return;flT=now;flowers++;save();renderFl();sfx.hug();count('flowers',true)};
 $('#endClose').onclick=()=>close('#end');
 const galGo=d=>{const g=$('#gal');g.scrollBy({left:d*(g.firstElementChild?.offsetWidth+12||260),behavior:'smooth'})};
 $('#galP').onclick=()=>galGo(-1);$('#galN').onclick=()=>galGo(1);
@@ -710,7 +715,7 @@ $('#gal').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')galGo(-1);if(e.k
 $('#sndBtn').onclick=()=>{audio();muted=!muted;$('#sndBtn').textContent=muted?'Sound off':'Sound on'};
 addEventListener('keydown',e=>{if(e.key==='Escape'){for(const o of document.querySelectorAll('.ov'))if(!o.hidden){if(o.id==='memOv')$('#memClose').click();else close('#'+o.id)}}});
 
-$('#startBtn').onclick=()=>{audio();if(!counted){counted=true;try{localStorage.setItem('panchi-counted','1')}catch(e){}count(true)}$('#title').hidden=true;$('#game').hidden=false;gameOn=true;resize();paused=false;hud();hint(idleHint());scrollTo(0,0)};
+$('#startBtn').onclick=()=>{audio();if(!counted){counted=true;try{localStorage.setItem('panchi-counted','1')}catch(e){}count('remembered',true)}$('#title').hidden=true;$('#game').hidden=false;gameOn=true;resize();paused=false;hud();hint(idleHint());scrollTo(0,0)};
 hud();requestAnimationFrame(loop);
 }
 </script>
